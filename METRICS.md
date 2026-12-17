@@ -1,5 +1,7 @@
 # Metrics Documentation
 
+These are the **v1** metric names. For v2, see [METRICS_v2.md](METRICS_v2.md); [MIGRATING.md](MIGRATING.md) maps one to the other.
+
 ## Library Stats
 
 - `stash_scenes_total` - Total scenes

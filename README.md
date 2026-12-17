@@ -74,7 +74,10 @@ Check `stash_exporter_scrape_duration_seconds` to see how long your scrapes take
 
 ## Metrics
 
-See [METRICS.md](METRICS.md) for the full list of exported metrics.
+See [METRICS_v2.md](METRICS_v2.md) for the full list of exported metrics, and [METRICS.md](METRICS.md) for v1.
+
+Coming from v1? [MIGRATING.md](MIGRATING.md) lists every renamed metric and has a `sed` command that updates your
+dashboards and alerts.
 
 ## Grafana
 
