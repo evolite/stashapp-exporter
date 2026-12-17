@@ -13,8 +13,10 @@ on v1, use `:1`.
 Prometheus scrape target and any port mapping or firewall rule to 10066, or keep the old port with
 `EXPORTER_LISTEN_PORT=9100`.
 
-**Dashboard.** Import the new `dashboards/stashapp-overview.json` before or right after upgrading. It reads the v2 names
-and falls back to the v1 names, so your graphs carry on across the upgrade instead of starting from zero.
+**Dashboard.** Import `dashboards/stashapp-overview-v1-v2.json` before upgrading. It reads the v2 names and falls back to
+the v1 names, so your graphs carry on across the upgrade instead of starting from zero. It replaces the v1 dashboard in
+place (same dashboard ID). Once Prometheus no longer holds v1 data (its retention time after the upgrade), import
+`dashboards/stashapp-overview.json`, the v2-only version, over it.
 
 ## What changed
 

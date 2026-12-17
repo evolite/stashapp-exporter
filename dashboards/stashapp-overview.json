@@ -335,7 +335,7 @@
       "pluginVersion": "13.2.3",
       "targets": [
         {
-          "expr": "(stash_scenes or ignoring (instance) stash_scenes_total)",
+          "expr": "stash_scenes",
           "format": "time_series",
           "instant": false,
           "range": true,
@@ -396,7 +396,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "(stash_images or ignoring (instance) stash_images_total)",
+          "expr": "stash_images",
           "format": "time_series",
           "instant": false,
           "range": true,
@@ -457,7 +457,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "(stash_scene_markers or ignoring (instance) stash_scene_markers_total)",
+          "expr": "stash_scene_markers",
           "format": "time_series",
           "instant": false,
           "range": true,
@@ -516,7 +516,7 @@
       "pluginVersion": "13.2.3",
       "targets": [
         {
-          "expr": "(stash_performers or ignoring (instance) stash_performers_total)",
+          "expr": "stash_performers",
           "format": "time_series",
           "instant": false,
           "range": true,
@@ -576,7 +576,7 @@
       "pluginVersion": "13.2.3",
       "targets": [
         {
-          "expr": "(stash_studios or ignoring (instance) stash_studios_total)",
+          "expr": "stash_studios",
           "format": "time_series",
           "instant": false,
           "range": true,
@@ -636,7 +636,7 @@
       "pluginVersion": "13.2.3",
       "targets": [
         {
-          "expr": "(stash_tags or ignoring (instance) stash_tags_total)",
+          "expr": "stash_tags",
           "format": "time_series",
           "instant": false,
           "range": true,
@@ -739,7 +739,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "floor(sum without (instance) (delta(stash_scenes[1d]) or delta(stash_scenes_total[1d])))",
+          "expr": "floor(delta(stash_scenes[1d]))",
           "legendFormat": "Scenes",
           "range": true,
           "refId": "A"
@@ -750,7 +750,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "floor(sum without (instance) (delta(stash_performers[1d]) or delta(stash_performers_total[1d])))",
+          "expr": "floor(delta(stash_performers[1d]))",
           "instant": false,
           "legendFormat": "Performers",
           "range": true,
@@ -762,7 +762,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "floor(sum without (instance) (delta(stash_scene_markers[1d]) or delta(stash_scene_markers_total[1d])))",
+          "expr": "floor(delta(stash_scene_markers[1d]))",
           "instant": false,
           "legendFormat": "Markers",
           "range": true,
@@ -774,7 +774,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "floor(sum without (instance) (delta(stash_images[1d]) or delta(stash_images_total[1d])))",
+          "expr": "floor(delta(stash_images[1d]))",
           "instant": false,
           "legendFormat": "Images",
           "range": true,
@@ -836,7 +836,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "quantile(0.5, (stash_scenes_by_added_month or ignoring (instance) stash_scene_added_month_count))",
+          "expr": "quantile(0.5, stash_scenes_by_added_month)",
           "instant": true,
           "legendFormat": "",
           "range": false,
@@ -898,7 +898,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "quantile(0.5, (stash_images_by_added_month or ignoring (instance) stash_image_added_month_count))",
+          "expr": "quantile(0.5, stash_images_by_added_month)",
           "instant": true,
           "legendFormat": "",
           "range": false,
@@ -967,7 +967,7 @@
       "pluginVersion": "13.2.3",
       "targets": [
         {
-          "expr": "(stash_plays or ignoring (instance) stash_total_play_count)",
+          "expr": "stash_plays",
           "format": "time_series",
           "instant": false,
           "range": true,
@@ -1024,7 +1024,7 @@
       "pluginVersion": "13.2.3",
       "targets": [
         {
-          "expr": "(stash_scenes_played or ignoring (instance) stash_scenes_played_total)",
+          "expr": "stash_scenes_played",
           "format": "time_series",
           "instant": false,
           "range": true,
@@ -1082,7 +1082,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "(stash_play_duration_seconds or ignoring (instance) stash_total_play_duration_seconds)",
+          "expr": "stash_play_duration_seconds",
           "format": "time_series",
           "instant": false,
           "range": true,
@@ -1139,7 +1139,7 @@
       "pluginVersion": "13.2.3",
       "targets": [
         {
-          "expr": "(stash_o_counter or ignoring (instance) stash_total_o_count)",
+          "expr": "stash_o_counter",
           "format": "time_series",
           "instant": false,
           "range": true,
@@ -1200,7 +1200,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "(stash_play_duration_seconds or ignoring (instance) stash_total_play_duration_seconds) / clamp_min((stash_plays or ignoring (instance) stash_total_play_count), 1)",
+          "expr": "stash_play_duration_seconds / clamp_min(stash_plays, 1)",
           "range": true,
           "refId": "A"
         }
@@ -1300,7 +1300,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "clamp_min(round(sum without (instance) (delta(stash_plays[1d]) or delta(stash_total_play_count[1d]))), 0)",
+          "expr": "clamp_min(round(delta(stash_plays[1d])), 0)",
           "instant": false,
           "legendFormat": "plays",
           "range": true,
@@ -1387,7 +1387,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "(stash_scenes_played or ignoring (instance) stash_scenes_played_total) / (stash_scenes or ignoring (instance) stash_scenes_total) * 100",
+          "expr": "stash_scenes_played / stash_scenes * 100",
           "instant": false,
           "range": true,
           "refId": "A"
@@ -1446,7 +1446,7 @@
       "pluginVersion": "13.2.3",
       "targets": [
         {
-          "expr": "(stash_plays or ignoring (instance) stash_total_play_count) / clamp_min((stash_scenes_played or ignoring (instance) stash_scenes_played_total), 1)",
+          "expr": "stash_plays / clamp_min(stash_scenes_played, 1)",
           "refId": "A"
         }
       ],
@@ -1527,40 +1527,40 @@
       "pluginVersion": "13.2.3",
       "targets": [
         {
-          "expr": "(stash_scenes_organized or ignoring (instance) stash_scenes_organized_total) / (stash_scenes or ignoring (instance) stash_scenes_total) * 100",
+          "expr": "stash_scenes_organized / stash_scenes * 100",
           "legendFormat": "Organized",
           "refId": "A"
         },
         {
-          "expr": "(stash_scenes_with_stashid or ignoring (instance) stash_scenes_with_stashid_total) / (stash_scenes or ignoring (instance) stash_scenes_total) * 100",
+          "expr": "stash_scenes_with_stashid / stash_scenes * 100",
           "legendFormat": "StashID",
           "refId": "B"
         },
         {
-          "expr": "(stash_scenes_tagged or ignoring (instance) stash_scenes_tagged_total) / (stash_scenes or ignoring (instance) stash_scenes_total) * 100",
+          "expr": "stash_scenes_tagged / stash_scenes * 100",
           "legendFormat": "Tagged",
           "refId": "C"
         },
         {
-          "expr": "(stash_scenes_with_performers or ignoring (instance) stash_scenes_with_performers_total) / (stash_scenes or ignoring (instance) stash_scenes_total) * 100",
+          "expr": "stash_scenes_with_performers / stash_scenes * 100",
           "legendFormat": "Performers",
           "refId": "D"
         },
         {
-          "expr": "(stash_scenes_with_studio or ignoring (instance) stash_scenes_with_studio_total) / (stash_scenes or ignoring (instance) stash_scenes_total) * 100",
+          "expr": "stash_scenes_with_studio / stash_scenes * 100",
           "legendFormat": "Studio",
           "refId": "E"
         },
         {
           "editorMode": "code",
-          "expr": "(stash_scenes_with_markers or ignoring (instance) stash_scenes_with_markers_total) / (stash_scenes or ignoring (instance) stash_scenes_total) * 100",
+          "expr": "stash_scenes_with_markers / stash_scenes * 100",
           "legendFormat": "Markers",
           "range": true,
           "refId": "F"
         },
         {
           "editorMode": "code",
-          "expr": "((stash_scenes or ignoring (instance) stash_scenes_total) - on(instance,job) (stash_scenes_by_rating{rating=\"unrated\"} or ignoring (instance) stash_scene_rating_count{rating=\"unrated\"})) / (stash_scenes or ignoring (instance) stash_scenes_total) * 100",
+          "expr": "(stash_scenes - on(instance,job) stash_scenes_by_rating{rating=\"unrated\"}) / stash_scenes * 100",
           "legendFormat": "Rated",
           "range": true,
           "refId": "G"
@@ -1631,22 +1631,22 @@
       "pluginVersion": "13.2.3",
       "targets": [
         {
-          "expr": "(stash_images_organized or ignoring (instance) stash_images_organized_total) / (stash_images or ignoring (instance) stash_images_total) * 100",
+          "expr": "stash_images_organized / stash_images * 100",
           "legendFormat": "Organized",
           "refId": "A"
         },
         {
-          "expr": "(stash_images_rated or ignoring (instance) stash_images_rated_total) / (stash_images or ignoring (instance) stash_images_total) * 100",
+          "expr": "stash_images_rated / stash_images * 100",
           "legendFormat": "Rated",
           "refId": "B"
         },
         {
-          "expr": "(stash_images_tagged or ignoring (instance) stash_images_tagged_total) / (stash_images or ignoring (instance) stash_images_total) * 100",
+          "expr": "stash_images_tagged / stash_images * 100",
           "legendFormat": "Tagged",
           "refId": "C"
         },
         {
-          "expr": "(stash_images_with_performers or ignoring (instance) stash_images_with_performers_total) / (stash_images or ignoring (instance) stash_images_total) * 100",
+          "expr": "stash_images_with_performers / stash_images * 100",
           "legendFormat": "Performers",
           "refId": "D"
         }
@@ -2041,7 +2041,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "sort_desc((stash_scenes_by_resolution or ignoring (instance) stash_scene_resolution_count))",
+          "expr": "sort_desc(stash_scenes_by_resolution)",
           "instant": true,
           "legendFormat": "{{resolution}}",
           "range": false,
@@ -2114,7 +2114,7 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "sort_desc((stash_scenes_by_video_codec or ignoring (instance) stash_scene_video_codec_count))",
+          "expr": "sort_desc(stash_scenes_by_video_codec)",
           "instant": true,
           "legendFormat": "{{codec}}",
           "range": false,
@@ -2209,7 +2209,7 @@
         {
           "editorMode": "code",
           "exemplar": false,
-          "expr": "sort((stash_scenes_by_production_month or ignoring (instance) stash_scene_production_month_count))",
+          "expr": "sort(stash_scenes_by_production_month)",
           "format": "table",
           "instant": true,
           "interval": "",
@@ -2332,7 +2332,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "(stash_performers_by_ethnicity{ethnicity!=\"unknown\"} or ignoring (instance) stash_performer_ethnicity_count{ethnicity!=\"Unknown\"})",
+          "expr": "stash_performers_by_ethnicity{ethnicity!=\"unknown\"}",
           "instant": true,
           "legendFormat": "{{ethnicity}}",
           "refId": "A"
@@ -2403,7 +2403,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "(stash_performers_by_hair_color{hair_color!=\"unknown\"} or ignoring (instance) stash_performer_hair_color_count{hair_color!=\"Unknown\"})",
+          "expr": "stash_performers_by_hair_color{hair_color!=\"unknown\"}",
           "instant": true,
           "legendFormat": "{{hair_color}}",
           "refId": "A"
@@ -2474,7 +2474,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "(stash_performers_by_eye_color{eye_color!=\"unknown\"} or ignoring (instance) stash_performer_eye_color_count{eye_color!=\"Unknown\"})",
+          "expr": "stash_performers_by_eye_color{eye_color!=\"unknown\"}",
           "format": "time_series",
           "instant": true,
           "legendFormat": "{{eye_color}}",
@@ -2540,7 +2540,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "(stash_performers_by_cup_size{cup_size!=\"unknown\"} or ignoring (instance) stash_performer_cup_size_count{cup_size!=\"Unknown\"})",
+          "expr": "stash_performers_by_cup_size{cup_size!=\"unknown\"}",
           "instant": true,
           "legendFormat": "{{cup_size}}",
           "refId": "A"
@@ -2708,7 +2708,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "label_replace(label_replace((stash_performers_by_height{height_range!=\"unknown\"} or ignoring (instance) stash_performer_height_range_count{height_range!=\"Unknown\"}),\"h\",\"$1\",\"height_range\",\"(\\\\d+).*\"),\"h\",\"135\",\"height_range\",\"Under.*\")",
+          "expr": "label_replace(label_replace(stash_performers_by_height{height_range!=\"unknown\"},\"h\",\"$1\",\"height_range\",\"(\\\\d+).*\"),\"h\",\"135\",\"height_range\",\"Under.*\")",
           "format": "table",
           "instant": true,
           "range": false,
@@ -2851,7 +2851,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "topk(10, (stash_performers_by_country{country!=\"unknown\"} or ignoring (instance) stash_performer_country_count{country!=\"Unknown\"}))",
+          "expr": "topk(10, stash_performers_by_country{country!=\"unknown\"})",
           "format": "table",
           "instant": true,
           "range": false,
@@ -3043,7 +3043,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "max by (age) ((stash_scene_performers_by_age or ignoring (instance) stash_scene_performer_age_count)) or label_replace(vector(0),\"age\",\"18\",\"\",\"\") or label_replace(vector(0),\"age\",\"19\",\"\",\"\") or label_replace(vector(0),\"age\",\"20\",\"\",\"\") or label_replace(vector(0),\"age\",\"21\",\"\",\"\") or label_replace(vector(0),\"age\",\"22\",\"\",\"\") or label_replace(vector(0),\"age\",\"23\",\"\",\"\") or label_replace(vector(0),\"age\",\"24\",\"\",\"\") or label_replace(vector(0),\"age\",\"25\",\"\",\"\") or label_replace(vector(0),\"age\",\"26\",\"\",\"\") or label_replace(vector(0),\"age\",\"27\",\"\",\"\") or label_replace(vector(0),\"age\",\"28\",\"\",\"\") or label_replace(vector(0),\"age\",\"29\",\"\",\"\") or label_replace(vector(0),\"age\",\"30\",\"\",\"\") or label_replace(vector(0),\"age\",\"31\",\"\",\"\") or label_replace(vector(0),\"age\",\"32\",\"\",\"\") or label_replace(vector(0),\"age\",\"33\",\"\",\"\") or label_replace(vector(0),\"age\",\"34\",\"\",\"\") or label_replace(vector(0),\"age\",\"35\",\"\",\"\") or label_replace(vector(0),\"age\",\"36\",\"\",\"\") or label_replace(vector(0),\"age\",\"37\",\"\",\"\") or label_replace(vector(0),\"age\",\"38\",\"\",\"\") or label_replace(vector(0),\"age\",\"39\",\"\",\"\") or label_replace(vector(0),\"age\",\"40\",\"\",\"\") or label_replace(vector(0),\"age\",\"41\",\"\",\"\") or label_replace(vector(0),\"age\",\"42\",\"\",\"\") or label_replace(vector(0),\"age\",\"43\",\"\",\"\") or label_replace(vector(0),\"age\",\"44\",\"\",\"\") or label_replace(vector(0),\"age\",\"45\",\"\",\"\")",
+          "expr": "max by (age) (stash_scene_performers_by_age) or label_replace(vector(0),\"age\",\"18\",\"\",\"\") or label_replace(vector(0),\"age\",\"19\",\"\",\"\") or label_replace(vector(0),\"age\",\"20\",\"\",\"\") or label_replace(vector(0),\"age\",\"21\",\"\",\"\") or label_replace(vector(0),\"age\",\"22\",\"\",\"\") or label_replace(vector(0),\"age\",\"23\",\"\",\"\") or label_replace(vector(0),\"age\",\"24\",\"\",\"\") or label_replace(vector(0),\"age\",\"25\",\"\",\"\") or label_replace(vector(0),\"age\",\"26\",\"\",\"\") or label_replace(vector(0),\"age\",\"27\",\"\",\"\") or label_replace(vector(0),\"age\",\"28\",\"\",\"\") or label_replace(vector(0),\"age\",\"29\",\"\",\"\") or label_replace(vector(0),\"age\",\"30\",\"\",\"\") or label_replace(vector(0),\"age\",\"31\",\"\",\"\") or label_replace(vector(0),\"age\",\"32\",\"\",\"\") or label_replace(vector(0),\"age\",\"33\",\"\",\"\") or label_replace(vector(0),\"age\",\"34\",\"\",\"\") or label_replace(vector(0),\"age\",\"35\",\"\",\"\") or label_replace(vector(0),\"age\",\"36\",\"\",\"\") or label_replace(vector(0),\"age\",\"37\",\"\",\"\") or label_replace(vector(0),\"age\",\"38\",\"\",\"\") or label_replace(vector(0),\"age\",\"39\",\"\",\"\") or label_replace(vector(0),\"age\",\"40\",\"\",\"\") or label_replace(vector(0),\"age\",\"41\",\"\",\"\") or label_replace(vector(0),\"age\",\"42\",\"\",\"\") or label_replace(vector(0),\"age\",\"43\",\"\",\"\") or label_replace(vector(0),\"age\",\"44\",\"\",\"\") or label_replace(vector(0),\"age\",\"45\",\"\",\"\")",
           "format": "table",
           "instant": true,
           "range": false,
@@ -3178,5 +3178,6 @@
       "name": "Grafana",
       "version": "13.2.0"
     }
-  ]
+  ],
+  "description": "For exporter v2. Still on v1, or upgrading? Use stashapp-overview-v1-v2.json."
 }

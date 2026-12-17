@@ -81,7 +81,14 @@ dashboards and alerts.
 
 ## Grafana
 
-An **opinionated** dashboard is provided in `dashboards/stashapp-overview.json`. Treat it as a starting point or use it as is.
+An **opinionated** dashboard is provided in two versions. Treat it as a starting point or use it as is.
+
+- `dashboards/stashapp-overview.json`: for exporter v2.
+- `dashboards/stashapp-overview-v1-v2.json`: for v1, and for moving from v1 to v2. It reads the v2 names and falls back
+  to the v1 names, so graphs carry on across the upgrade. Once Prometheus no longer holds v1 data, import the v2 one
+  over it.
+
+Both have the same dashboard ID, so importing one replaces the other.
 
 - Sections are ordered by how often they are likely to be checked: **Health**, **Library Overview**, **Engagement & Playback**,
   **Library Curation**, **Playtime Patterns**, **Scene Quality**, **Performer Demographics**.
