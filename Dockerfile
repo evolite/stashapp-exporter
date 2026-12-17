@@ -24,9 +24,9 @@ RUN useradd --system --create-home --home-dir /nonroot stash_exporter && \
 USER stash_exporter
 
 # Sensible defaults – can be overridden at runtime
-ENV EXPORTER_LISTEN_PORT=10000
+ENV EXPORTER_LISTEN_PORT=10066
 
-EXPOSE 10000
+EXPOSE 10066
 
 # Run the exporter
 CMD ["python", "-m", "src.main"]

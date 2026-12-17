@@ -8,6 +8,6 @@ scrape_configs:
     # stash_exporter_scrape_duration_seconds, keeping it below scrape_interval.
     scrape_timeout: 10s
     static_configs:
-      - targets: ["stash-exporter:10000"]
+      - targets: ["stash-exporter:10066"]
 
 
