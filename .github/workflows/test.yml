@@ -1,0 +1,33 @@
+name: Test
+
+on:
+  push:
+    branches: ["main", "v2"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Unit tests
+        run: python -m pytest -q tests
+
+      # Prometheus' own linter on the exporter's output for a made-up library:
+      # catches names like a gauge ending in _total, before they ship.
+      - name: promtool check metrics
+        run: |
+          python -m tests.dump_metrics > metrics.txt
+          docker run --rm -i --entrypoint promtool prom/prometheus:v3.17.0 check metrics < metrics.txt

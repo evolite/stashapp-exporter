@@ -20,9 +20,11 @@ This repository hosts a Python-based Prometheus exporter for StashApp. The code 
 
 ### Tests
 - No test runner is configured in this repo yet.
-- If tests are added later, prefer `pytest` and keep them in `tests/`.
-- Example single-test command (when pytest exists):
-  - `python -m pytest tests/test_collector.py::test_collect_library_metrics`
+- Tests: `pip install -r requirements.txt -r requirements-dev.txt`, then `python -m pytest -q tests`.
+  - They run the collector against a made-up Stash library (`tests/fake_stash.py`); never put real library data there.
+  - One test: `python -m pytest tests/test_collector.py::test_performers`
+- Lint the metric names: `python -m tests.dump_metrics | docker run --rm -i --entrypoint promtool prom/prometheus check metrics`
+  (no output means clean). CI (`.github/workflows/test.yml`) runs both.
 
 ### Lint / Format
 - No lint or formatter is configured yet.
