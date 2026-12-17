@@ -21,13 +21,13 @@ Metrics will be available at `http://localhost:9100/metrics`.
 
 | Tag | Follows |
 |---|---|
-| `:latest` | the newest release, including major versions with breaking changes |
+| `:latest` | the newest 1.x release for now. It moves to v2 later, announced in a release note |
 | `:1` | the newest 1.x release: no breaking changes |
 | `:1.4` | the newest 1.4.x release: fixes only |
 | `:v1.4.2` | exactly that release |
 
-**v2 is coming, and it renames most metrics and changes the default port.** If you auto-update and don't want your
-dashboards and alerts to break without warning, use `:1` instead of `:latest`.
+**v2 is coming, and it renames most metrics and changes the default port.** `:latest` stays on v1 when v2 is released,
+so nothing breaks by itself. To stay on v1 for good, use `:1`.
 
 ### Compose
 
