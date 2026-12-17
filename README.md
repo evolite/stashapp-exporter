@@ -38,14 +38,25 @@ scrape_configs:
 
 See `prometheus-example.yml` for a full example.
 
+The exporter asks Stash for fresh data when Prometheus scrapes it, so a scrape takes as long as Stash needs to answer.
+Prometheus gives up after `scrape_timeout` (default `10s`). On a large library, where you raise `STASH_TIMEOUT_SECONDS`,
+raise `scrape_timeout` as well, and keep it below `scrape_interval`:
+
+```yaml
+  - job_name: stash
+    scrape_interval: 60s
+    scrape_timeout: 50s
+```
+
+Check `stash_scrape_duration_seconds` to see how long your scrapes take.
+
 ## Configuration
 
 | Variable | Default | Description |
 |---|---|---|
 | `STASH_GRAPHQL_URL` | `http://stash:9999/graphql` | Stash GraphQL endpoint |
 | `STASH_API_KEY` | — | Stash API key (Settings → Security) |
-| `STASH_TIMEOUT_SECONDS` | `10` | Read timeout for Stash GraphQL queries. Raise it for large libraries, where fetching all scenes can take longer. The image query keeps its own 600 s timeout |
-| `SCRAPE_INTERVAL_SECONDS` | `30` | How often to poll Stash |
+| `STASH_TIMEOUT_SECONDS` | `10` | Read timeout for Stash GraphQL queries. Raise it for large libraries, where fetching all scenes can take longer. The image query keeps its own 600 s timeout. If you raise it, raise `scrape_timeout` in Prometheus too (see below) |
 | `EXPORTER_LISTEN_PORT` | `9100` | Port to expose `/metrics` on |
 | `LOG_LEVEL` | `INFO` | Python log level |
 
@@ -61,7 +72,7 @@ An **opinionated** dashboard is provided in `dashboards/stashapp-overview.json`.
   **Library Curation**, **Playtime Patterns**, **Scene Quality**, **Performer Demographics**.
 - It is deliberately library-focused: it does not show per-performer favourites or rankings.
 - Import via Dashboards → Import in Grafana and pick your Prometheus data source when asked.
-- The Health tile matches any scrape job named `stash*` (the example `prometheus-example.yml` uses `stash`).
+- The Health tile matches any scrape job named `stash*` (the example `prometheus-example.yml` uses `stashapp`).
 - Built and used on Grafana 13.2
 
 <img width="2012" height="1234" alt="image" src="https://github.com/user-attachments/assets/b39de60c-3ad8-4e1c-b040-1e8210b31244" />

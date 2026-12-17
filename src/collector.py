@@ -239,6 +239,11 @@ class StashCollector:
         self._latest_version = ""
         self._latest_next = float("-inf")
 
+    def describe(self) -> list[GaugeMetricFamily]:
+        # Without describe(), registering calls collect(): a full Stash scrape
+        # before the HTTP server starts.
+        return []
+
     def _get_latest_version(self) -> str:
         # Cached: Stash asks GitHub on each call. "" = unknown (lookup failed, keep last good).
         now = time.monotonic()

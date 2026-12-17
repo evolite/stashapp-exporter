@@ -4,6 +4,9 @@ global:
 
 scrape_configs:
   - job_name: "stashapp"
+    # Scrapes query Stash live. On a large library, raise this (and STASH_TIMEOUT_SECONDS) above
+    # stash_scrape_duration_seconds, keeping it below scrape_interval.
+    scrape_timeout: 10s
     static_configs:
       - targets: ["stash-exporter:9100"]
 

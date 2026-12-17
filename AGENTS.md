@@ -120,6 +120,6 @@ This repository hosts a Python-based Prometheus exporter for StashApp. The code 
 
 ## Contribution Guidance
 - Keep changes minimal and focused.
-- Preserve current stateless, synchronous scraping behavior.
+- Preserve synchronous scraping: Stash is queried when Prometheus scrapes, apart from the documented caches (30 s snapshot, hourly images, 6 h latest version).
 - Update `METRICS.md` if adding or changing metric definitions.
 - If you add tests or tooling, update this file with the exact commands.

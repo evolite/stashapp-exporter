@@ -24,8 +24,7 @@ RUN useradd --system --create-home --home-dir /nonroot stash_exporter && \
 USER stash_exporter
 
 # Sensible defaults – can be overridden at runtime
-ENV EXPORTER_LISTEN_PORT=9100 \
-    SCRAPE_INTERVAL_SECONDS=30
+ENV EXPORTER_LISTEN_PORT=9100
 
 EXPOSE 9100
 

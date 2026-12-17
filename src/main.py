@@ -1,13 +1,12 @@
 """
 Entrypoint for the StashApp Prometheus exporter.
 
-This exporter follows Prometheus best practices by using synchronous scraping:
-metrics are only collected when Prometheus requests them via /metrics, not on a timer.
+Metrics are collected when Prometheus requests /metrics, not on a timer, by a
+custom Collector that builds fresh MetricFamily objects (so no stale labels).
 
-All metrics are collected using a custom Collector pattern, which ensures:
-- Synchronous scraping (only when Prometheus requests metrics)
-- No stale labels (MetricFamily objects create metrics fresh each scrape)
-- Fully stateless operation (no cached data between scrapes)
+Some results are cached to spare Stash (see StashCollector): a successful scrape
+for 30 s, the image aggregates for an hour (refreshed in a background thread)
+and the latest Stash version for 6 h.
 """
 
 from __future__ import annotations
