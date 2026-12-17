@@ -17,6 +17,18 @@ docker run -d \
 
 Metrics will be available at `http://localhost:9100/metrics`.
 
+### Image tags
+
+| Tag | Follows |
+|---|---|
+| `:latest` | the newest release, including major versions with breaking changes |
+| `:1` | the newest 1.x release: no breaking changes |
+| `:1.4` | the newest 1.4.x release: fixes only |
+| `:v1.4.2` | exactly that release |
+
+**v2 is coming, and it renames most metrics and changes the default port.** If you auto-update and don't want your
+dashboards and alerts to break without warning, use `:1` instead of `:latest`.
+
 ### Compose
 
 Copy `podman-compose-example.yml`, fill in your `STASH_API_KEY`, and run:
