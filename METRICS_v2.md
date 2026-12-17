@@ -23,6 +23,8 @@ Labels whose value is missing in Stash use `unknown`.
 - `stash_scene_last_played_timestamp_seconds`: Unix time of the latest play. Absent until something has been played
 - `stash_o_counter`: Stash's o-counter, summed over all scenes
 - `stash_scene_o_counter{scene_id}`: o-counter per scene, only for scenes above 0. It can go down, so use `delta()`, not `increase()`
+- `stash_scene_info{scene_id, scene_name}`: always 1, the title of each scene in `stash_scene_o_counter` (its id if it has
+  no title). To show titles: `stash_scene_o_counter * on(scene_id) group_left(scene_name) stash_scene_info`
 
 If your total watch time looks absurd, check Stash itself: `stash_play_duration_seconds` is Stash's own number, and one
 scene with a runaway play time can swamp everything.

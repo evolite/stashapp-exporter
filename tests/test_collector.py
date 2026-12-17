@@ -70,6 +70,8 @@ def test_playtime(m):
 def test_tags_and_o_counter(m):
     assert by_label(m, "stash_tag_played_scenes", "tag_name") == {"Outdoor": 2, "Long": 1}
     assert by_label(m, "stash_scene_o_counter", "scene_id") == {"1": 3, "2": 2}
+    # Titles come from stash_scene_info; an empty title falls back to the id
+    assert {dict(k)["scene_id"]: dict(k)["scene_name"] for k in m["stash_scene_info"]} == {"1": "First", "2": "2"}
 
 
 def test_performers(m):

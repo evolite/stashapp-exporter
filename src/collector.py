@@ -498,6 +498,13 @@ class StashCollector:
             "Current orgasm counter value per scene (only scenes with o_counter > 0 are exported). It can go down, so use delta(), not increase().",
             labels=["scene_id"],
         )
+        # Titles live in their own info metric, so renaming a scene doesn't
+        # break the o-counter series. Join: ... * on(scene_id) group_left(scene_name) stash_scene_info
+        info_metric = GaugeMetricFamily(
+            "stash_scene_info",
+            "Always 1; the scene's title for each scene in stash_scene_o_counter (falls back to the id).",
+            labels=["scene_id", "scene_name"],
+        )
 
         for scene in scenes:
             scene_id = str(scene.get("id", ""))
@@ -507,8 +514,10 @@ class StashCollector:
             o_counter = _safe_int(scene.get("o_counter", 0))
             if o_counter > 0:
                 orgasm_metric.add_metric([scene_id], float(o_counter))
+                info_metric.add_metric([scene_id, str(scene.get("title") or scene_id)], 1.0)
 
         yield orgasm_metric
+        yield info_metric
 
     def _collect_performer_attribute_metrics(self, performers: Iterable[dict[str, Any]]) -> Iterable[GaugeMetricFamily]:
         """Collect performer demographic distribution metrics."""

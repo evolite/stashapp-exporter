@@ -26,7 +26,9 @@ place (same dashboard ID). Once Prometheus no longer holds v1 data (its retentio
 - **The exporter's own metrics** start with `stash_exporter_`. `stash_up` and `stash_extras_up` keep their names.
 - **Removed:** `stash_scenes_watched_total`. It counted the same thing as `stash_scenes_played_total`, now
   `stash_scenes_played`.
-- **`stash_scene_o_counter`** has only the `scene_id` label. `scene_name` is gone: renaming a scene started a new series.
+- **`stash_scene_o_counter`** has only the `scene_id` label: renaming a scene started a new series. The title is in
+  `stash_scene_info` (from v2.1.0). Where you showed `scene_name`, join it back:
+  `stash_scene_o_counter * on(scene_id) group_left(scene_name) stash_scene_info`.
 - **No placeholder values:** `stash_job_running_progress` is absent while no job runs (it was `-1`), and
   `stash_scene_last_played_timestamp_seconds` is absent until something has been played (it was `0`).
 - **Lowercase placeholders:** labels with no value in Stash read `unknown` (was `Unknown`), and the countries outside the
