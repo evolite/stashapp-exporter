@@ -10,6 +10,7 @@ This repository hosts a Python-based Prometheus exporter for StashApp. The code 
 - Environment variables:
   - `STASH_GRAPHQL_URL` (default `http://stash:9999/graphql`)
   - `STASH_API_KEY` (required)
+  - `STASH_TIMEOUT_SECONDS` (default `10`)
   - `EXPORTER_LISTEN_PORT` (default `9100`)
   - `LOG_LEVEL` (default `INFO`)
 

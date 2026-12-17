@@ -54,7 +54,11 @@ def main() -> int:
     LOG.info("Starting StashApp Prometheus exporter (synchronous scraping)")
     LOG.debug("Using Stash GraphQL URL: %s", config.stash_graphql_url)
 
-    client = StashClient(base_url=config.stash_graphql_url, api_key=config.stash_api_key)
+    client = StashClient(
+        base_url=config.stash_graphql_url,
+        api_key=config.stash_api_key,
+        timeout_seconds=config.stash_timeout_seconds,
+    )
 
     # Register the custom collector for synchronous scraping
     # The collector will be called by Prometheus on each /metrics request

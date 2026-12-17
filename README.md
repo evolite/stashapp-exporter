@@ -44,6 +44,7 @@ See `prometheus-example.yml` for a full example.
 |---|---|---|
 | `STASH_GRAPHQL_URL` | `http://stash:9999/graphql` | Stash GraphQL endpoint |
 | `STASH_API_KEY` | — | Stash API key (Settings → Security) |
+| `STASH_TIMEOUT_SECONDS` | `10` | Read timeout for Stash GraphQL queries. Raise it for large libraries, where fetching all scenes can take longer. The image query keeps its own 600 s timeout |
 | `SCRAPE_INTERVAL_SECONDS` | `30` | How often to poll Stash |
 | `EXPORTER_LISTEN_PORT` | `9100` | Port to expose `/metrics` on |
 | `LOG_LEVEL` | `INFO` | Python log level |
