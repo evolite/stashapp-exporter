@@ -34,14 +34,14 @@ from .stash_client import StashClient
 # Exporter-specific counter that persists across scrapes
 # This tracks exporter behavior, not Stash data, so it's acceptable to use
 # a regular Counter instance rather than MetricFamily
-stash_scrapes_total = Counter(
-    "stash_scrapes_total",
+stash_exporter_scrapes_total = Counter(
+    "stash_exporter_scrapes_total",
     "Total number of scrapes attempted.",
     labelnames=("status",),
 )
 # Pre-create both series so rate()/increase() see the first failure
 for _status in ("success", "failure"):
-    stash_scrapes_total.labels(status=_status)
+    stash_exporter_scrapes_total.labels(status=_status)
 
 
 LOG = logging.getLogger(__name__)
@@ -75,7 +75,7 @@ _HEIGHT_BINS: list[tuple[int, int, str]] = [
 ]
 
 
-def _normalize_label(value: Any, default: str = "Unknown") -> str:
+def _normalize_label(value: Any, default: str = "unknown") -> str:
     """Coerce None or empty string to a default label."""
     if value is None:
         return default
@@ -88,19 +88,19 @@ def _height_bucket(height_cm: Any) -> str:
     try:
         h = int(height_cm)
     except (TypeError, ValueError):
-        return "Unknown"
+        return "unknown"
     for lo, hi, label in _HEIGHT_BINS:
         if lo <= h <= hi:
             return label
-    return "Unknown"
+    return "unknown"
 
 
 def _parse_cup_size(measurements: Any) -> str:
     """Extract cup letter(s) from a measurements string like '32B-24-35'."""
     if not measurements:
-        return "Unknown"
+        return "unknown"
     m = _CUP_SIZE_RE.match(str(measurements).strip())
-    return m.group(1).upper() if m else "Unknown"
+    return m.group(1).upper() if m else "unknown"
 
 
 def _safe_int(value: Any) -> int:
@@ -152,7 +152,7 @@ def _resolution_bucket(width: Any, height: Any) -> str:
     """Bucket by the short edge so portrait media is classified like landscape."""
     short = min(_safe_int(width), _safe_int(height))
     if short <= 0:
-        return "Unknown"
+        return "unknown"
     # 5% slack so e.g. 1920x1038 (cropped 1080p) still counts as 1080p
     for floor, label in _RESOLUTIONS:
         if short >= floor * 0.95:
@@ -238,23 +238,30 @@ class StashCollector:
         self._images_lock = threading.Lock()
         self._latest_version = ""
         self._latest_next = float("-inf")
+        self._latest_lock = threading.Lock()
 
     def describe(self) -> list[GaugeMetricFamily]:
         # Without describe(), registering calls collect(): a full Stash scrape
         # before the HTTP server starts.
         return []
 
+    def _refresh_latest_version(self) -> None:
+        # Stash asks GitHub for this, so it can be slow or fail: runs in a thread.
+        try:
+            data = self.client.run_query(LATEST_VERSION_QUERY)
+            self._latest_version = (data.get("latestversion") or {}).get("version") or self._latest_version
+            self._latest_next = time.monotonic() + LATEST_VERSION_REFRESH_SECONDS
+        except Exception:
+            LOG.warning("Failed to fetch latest Stash version", exc_info=True)
+        finally:
+            self._latest_lock.release()
+
     def _get_latest_version(self) -> str:
-        # Cached: Stash asks GitHub on each call. "" = unknown (lookup failed, keep last good).
+        """Cached latest version, "" while unknown; refreshes in the background, never blocks a scrape."""
         now = time.monotonic()
-        if now >= self._latest_next:
+        if now >= self._latest_next and self._latest_lock.acquire(blocking=False):
             self._latest_next = now + LATEST_VERSION_RETRY_SECONDS
-            try:
-                data = self.client.run_query(LATEST_VERSION_QUERY)
-                self._latest_version = (data.get("latestversion") or {}).get("version") or self._latest_version
-                self._latest_next = now + LATEST_VERSION_REFRESH_SECONDS
-            except Exception:
-                LOG.warning("Failed to fetch latest Stash version", exc_info=True)
+            threading.Thread(target=self._refresh_latest_version, daemon=True).start()
         return self._latest_version
 
     def _refresh_images(self) -> None:
@@ -288,10 +295,10 @@ class StashCollector:
                 try:
                     self._snapshot = self._build(start)
                     self._snapshot_at = time.monotonic()
-                    stash_scrapes_total.labels(status="success").inc()
+                    stash_exporter_scrapes_total.labels(status="success").inc()
                 except Exception:
                     LOG.exception("Failed to scrape Stash")
-                    stash_scrapes_total.labels(status="failure").inc()
+                    stash_exporter_scrapes_total.labels(status="failure").inc()
                     return list(self._collect_exporter_health_metrics(False, time.monotonic() - start))
             return list(self._snapshot)
 
@@ -337,13 +344,13 @@ class StashCollector:
     def _collect_library_metrics(self, stats: dict[str, Any]) -> Iterable[GaugeMetricFamily]:
         """Collect library-wide aggregate metrics from stats query."""
         # Primary library metrics
-        yield GaugeMetricFamily("stash_scenes_total", "Total number of scenes in the Stash library.", value=_safe_int(stats.get("scene_count")))
-        yield GaugeMetricFamily("stash_images_total", "Total number of images in the Stash library.", value=_safe_int(stats.get("image_count")))
-        yield GaugeMetricFamily("stash_performers_total", "Total number of performers in the Stash library.", value=_safe_int(stats.get("performer_count")))
-        yield GaugeMetricFamily("stash_studios_total", "Total number of studios in the Stash library.", value=_safe_int(stats.get("studio_count")))
-        yield GaugeMetricFamily("stash_galleries_total", "Total number of galleries in the Stash library.", value=_safe_int(stats.get("gallery_count")))
-        yield GaugeMetricFamily("stash_tags_total", "Total number of tags in the Stash library.", value=_safe_int(stats.get("tag_count")))
-        yield GaugeMetricFamily("stash_groups_total", "Total number of groups in the Stash library.", value=_safe_int(stats.get("group_count")))
+        yield GaugeMetricFamily("stash_scenes", "Total number of scenes in the Stash library.", value=_safe_int(stats.get("scene_count")))
+        yield GaugeMetricFamily("stash_images", "Total number of images in the Stash library.", value=_safe_int(stats.get("image_count")))
+        yield GaugeMetricFamily("stash_performers", "Total number of performers in the Stash library.", value=_safe_int(stats.get("performer_count")))
+        yield GaugeMetricFamily("stash_studios", "Total number of studios in the Stash library.", value=_safe_int(stats.get("studio_count")))
+        yield GaugeMetricFamily("stash_galleries", "Total number of galleries in the Stash library.", value=_safe_int(stats.get("gallery_count")))
+        yield GaugeMetricFamily("stash_tags", "Total number of tags in the Stash library.", value=_safe_int(stats.get("tag_count")))
+        yield GaugeMetricFamily("stash_groups", "Total number of groups in the Stash library.", value=_safe_int(stats.get("group_count")))
 
         # Approximate total file count and size by combining scene and image stats
         scene_count = _safe_int(stats.get("scene_count"))
@@ -351,15 +358,15 @@ class StashCollector:
         scenes_size = _safe_int(stats.get("scenes_size"))
         images_size = _safe_int(stats.get("images_size"))
 
-        yield GaugeMetricFamily("stash_files_total", "Total number of files tracked by Stash.", value=scene_count + image_count)
+        yield GaugeMetricFamily("stash_files", "Total number of files tracked by Stash.", value=scene_count + image_count)
         yield GaugeMetricFamily("stash_files_size_bytes", "Total size of all files tracked by Stash in bytes.", value=scenes_size + images_size)
         yield GaugeMetricFamily("stash_scenes_duration_seconds", "Total duration of all scenes in the Stash library in seconds.", value=_safe_int(stats.get("scenes_duration")))
 
         # Aggregate engagement metrics
-        yield GaugeMetricFamily("stash_total_o_count", "Total orgasm counter across all scenes (Stash o_counter aggregate).", value=_safe_int(stats.get("total_o_count")))
-        yield GaugeMetricFamily("stash_total_play_duration_seconds", "Total play duration across all scenes in seconds.", value=_safe_int(stats.get("total_play_duration")))
-        yield GaugeMetricFamily("stash_total_play_count", "Total number of scene plays recorded in Stash.", value=_safe_int(stats.get("total_play_count")))
-        yield GaugeMetricFamily("stash_scenes_played_total", "Total number of scenes that have at least one recorded play.", value=_safe_int(stats.get("scenes_played")))
+        yield GaugeMetricFamily("stash_o_counter", "Total orgasm counter across all scenes (Stash o_counter aggregate).", value=_safe_int(stats.get("total_o_count")))
+        yield GaugeMetricFamily("stash_play_duration_seconds", "Total play duration across all scenes in seconds.", value=_safe_int(stats.get("total_play_duration")))
+        yield GaugeMetricFamily("stash_plays", "Total number of scene plays recorded in Stash.", value=_safe_int(stats.get("total_play_count")))
+        yield GaugeMetricFamily("stash_scenes_played", "Total number of scenes that have at least one recorded play.", value=_safe_int(stats.get("scenes_played")))
 
     def _collect_playtime_metrics(self, scenes: Iterable[dict[str, Any]]) -> Iterable[GaugeMetricFamily]:
         """Collect play duration metrics bucketed by day of week and hour of day."""
@@ -398,18 +405,16 @@ class StashCollector:
         tagged = sum(1 for sc in scenes if sc.get("tags"))
         with_performers = sum(1 for sc in scenes if sc.get("performers"))
         with_studio = sum(1 for sc in scenes if sc.get("studio") is not None)
-        watched = sum(1 for sc in scenes if _safe_int(sc.get("play_count")) > 0)
         with_markers = sum(1 for sc in scenes if sc.get("scene_markers"))
         marker_total = sum(len(sc.get("scene_markers") or []) for sc in scenes)
 
-        yield GaugeMetricFamily("stash_scenes_organized_total", "Total number of scenes marked as organized.", value=float(organized))
-        yield GaugeMetricFamily("stash_scenes_with_stashid_total", "Total number of scenes that have at least one StashID entry.", value=float(with_stashid))
-        yield GaugeMetricFamily("stash_scenes_tagged_total", "Total number of scenes that have at least one tag.", value=float(tagged))
-        yield GaugeMetricFamily("stash_scenes_with_performers_total", "Total number of scenes that have at least one performer.", value=float(with_performers))
-        yield GaugeMetricFamily("stash_scenes_with_studio_total", "Total number of scenes that have an associated studio.", value=float(with_studio))
-        yield GaugeMetricFamily("stash_scenes_watched_total", "Total number of scenes that have at least one play.", value=float(watched))
-        yield GaugeMetricFamily("stash_scenes_with_markers_total", "Total number of scenes that have at least one scene marker.", value=float(with_markers))
-        yield GaugeMetricFamily("stash_scene_markers_total", "Total number of scene markers across all scenes.", value=float(marker_total))
+        yield GaugeMetricFamily("stash_scenes_organized", "Total number of scenes marked as organized.", value=float(organized))
+        yield GaugeMetricFamily("stash_scenes_with_stashid", "Total number of scenes that have at least one StashID entry.", value=float(with_stashid))
+        yield GaugeMetricFamily("stash_scenes_tagged", "Total number of scenes that have at least one tag.", value=float(tagged))
+        yield GaugeMetricFamily("stash_scenes_with_performers", "Total number of scenes that have at least one performer.", value=float(with_performers))
+        yield GaugeMetricFamily("stash_scenes_with_studio", "Total number of scenes that have an associated studio.", value=float(with_studio))
+        yield GaugeMetricFamily("stash_scenes_with_markers", "Total number of scenes that have at least one scene marker.", value=float(with_markers))
+        yield GaugeMetricFamily("stash_scene_markers", "Total number of scene markers across all scenes.", value=float(marker_total))
 
     def _collect_tag_usage_metrics(self, scenes: Iterable[dict[str, Any]]) -> Iterable[GaugeMetricFamily]:
         """Collect tag usage metrics from played scenes.
@@ -436,7 +441,7 @@ class StashCollector:
 
         # Create metric with only current top 100 tags (stale tags automatically cleared)
         tag_metric = GaugeMetricFamily(
-            "stash_tag_usage_count",
+            "stash_tag_played_scenes",
             "Number of played scenes using each tag. Only top 100 tags by usage are exported.",
             labels=["tag_name"],
         )
@@ -474,7 +479,7 @@ class StashCollector:
 
         # Create metric with only current top 100 tags (stale tags automatically cleared)
         tag_metric = GaugeMetricFamily(
-            "stash_tag_top_rated",
+            "stash_tag_top_rated_scenes",
             "Number of top-rated scenes using each tag. Computed from the top 100 scenes by rating100; only top 100 tags by usage are exported.",
             labels=["tag_name"],
         )
@@ -490,8 +495,8 @@ class StashCollector:
         """
         orgasm_metric = GaugeMetricFamily(
             "stash_scene_o_counter",
-            "Current orgasm counter value per scene (only scenes with o_counter > 0 are exported). Use increase() in PromQL to calculate new events over time windows.",
-            labels=["scene_id", "scene_name"],
+            "Current orgasm counter value per scene (only scenes with o_counter > 0 are exported). It can go down, so use delta(), not increase().",
+            labels=["scene_id"],
         )
 
         for scene in scenes:
@@ -501,8 +506,7 @@ class StashCollector:
 
             o_counter = _safe_int(scene.get("o_counter", 0))
             if o_counter > 0:
-                scene_name = str(scene.get("title", "") or scene_id)
-                orgasm_metric.add_metric([scene_id, scene_name], float(o_counter))
+                orgasm_metric.add_metric([scene_id], float(o_counter))
 
         yield orgasm_metric
 
@@ -543,54 +547,54 @@ class StashCollector:
             gender_counts[gender] = gender_counts.get(gender, 0) + 1
 
         # Ethnicity
-        m = GaugeMetricFamily("stash_performer_ethnicity_count", "Number of performers by ethnicity.", labels=["ethnicity"])
+        m = GaugeMetricFamily("stash_performers_by_ethnicity", "Number of performers by ethnicity.", labels=["ethnicity"])
         for label, count in ethnicity_counts.items():
             m.add_metric([label], float(count))
         yield m
 
         # Hair color
-        m = GaugeMetricFamily("stash_performer_hair_color_count", "Number of performers by hair color.", labels=["hair_color"])
+        m = GaugeMetricFamily("stash_performers_by_hair_color", "Number of performers by hair color.", labels=["hair_color"])
         for label, count in hair_color_counts.items():
             m.add_metric([label], float(count))
         yield m
 
         # Eye color
-        m = GaugeMetricFamily("stash_performer_eye_color_count", "Number of performers by eye color.", labels=["eye_color"])
+        m = GaugeMetricFamily("stash_performers_by_eye_color", "Number of performers by eye color.", labels=["eye_color"])
         for label, count in eye_color_counts.items():
             m.add_metric([label], float(count))
         yield m
 
         # Height range
-        m = GaugeMetricFamily("stash_performer_height_range_count", "Number of performers by height range.", labels=["height_range"])
+        m = GaugeMetricFamily("stash_performers_by_height", "Number of performers by height range.", labels=["height_range"])
         for label, count in height_counts.items():
             m.add_metric([label], float(count))
         yield m
 
         # Cup size
-        m = GaugeMetricFamily("stash_performer_cup_size_count", "Number of performers by cup size.", labels=["cup_size"])
+        m = GaugeMetricFamily("stash_performers_by_cup_size", "Number of performers by cup size.", labels=["cup_size"])
         for label, count in cup_size_counts.items():
             m.add_metric([label], float(count))
         yield m
 
         # Fake tits
-        m = GaugeMetricFamily("stash_performer_fake_tits_count", "Number of performers by fake tits status.", labels=["fake_tits"])
+        m = GaugeMetricFamily("stash_performers_by_fake_tits", "Number of performers by fake tits status.", labels=["fake_tits"])
         for label, count in fake_tits_counts.items():
             m.add_metric([label], float(count))
         yield m
 
-        # Country - top 50 + "Other"
-        sorted_countries = sorted(country_counts.items(), key=lambda x: x[1], reverse=True)
+        # Country - top 50 + "other"
+        sorted_countries = sorted(country_counts.items(), key=lambda x: (-x[1], x[0]))
         top_countries = sorted_countries[:50]
         other_count = sum(count for _, count in sorted_countries[50:])
-        m = GaugeMetricFamily("stash_performer_country_count", "Number of performers by country. Top 50 countries are shown; the rest are grouped as 'Other'.", labels=["country"])
+        m = GaugeMetricFamily("stash_performers_by_country", "Number of performers by country. Top 50 countries are shown; the rest are grouped as 'other'.", labels=["country"])
         for label, count in top_countries:
             m.add_metric([label], float(count))
         if other_count > 0:
-            m.add_metric(["Other"], float(other_count))
+            m.add_metric(["other"], float(other_count))
         yield m
 
         # Gender
-        m = GaugeMetricFamily("stash_performer_gender_count", "Number of performers by gender.", labels=["gender"])
+        m = GaugeMetricFamily("stash_performers_by_gender", "Number of performers by gender.", labels=["gender"])
         for label, count in gender_counts.items():
             m.add_metric([label], float(count))
         yield m
@@ -620,7 +624,7 @@ class StashCollector:
                     age_counts[key] = age_counts.get(key, 0) + 1
 
         m = GaugeMetricFamily(
-            "stash_scene_performer_age_count",
+            "stash_scene_performers_by_age",
             "Number of scene-performer pairs by performer age at scene date.",
             labels=["age"],
         )
@@ -645,7 +649,7 @@ class StashCollector:
             month_counts[month_key] = month_counts.get(month_key, 0) + 1
 
         m = GaugeMetricFamily(
-            "stash_scene_production_month_count",
+            "stash_scenes_by_production_month",
             "Number of scenes by production month (YYYY-MM).",
             labels=["month"],
         )
@@ -675,11 +679,11 @@ class StashCollector:
             dur[k] = dur.get(k, 0) + 1
             if not any(fp.get("type") == "phash" for fp in f.get("fingerprints") or []):
                 no_phash += 1
-        yield _count_family("stash_scene_resolution_count", "Number of scenes by resolution (short edge).", "resolution", res)
-        yield _count_family("stash_scene_video_codec_count", "Number of scenes by video codec.", "codec", vcodec)
-        yield _count_family("stash_scene_audio_codec_count", "Number of scenes by audio codec ('none' = no audio).", "codec", acodec)
-        yield _count_family("stash_scene_duration_bucket_count", "Number of scenes by duration bucket.", "bucket", dur)
-        yield GaugeMetricFamily("stash_scenes_without_phash_total", "Number of scenes whose file has no phash fingerprint.", value=float(no_phash))
+        yield _count_family("stash_scenes_by_resolution", "Number of scenes by resolution (short edge).", "resolution", res)
+        yield _count_family("stash_scenes_by_video_codec", "Number of scenes by video codec.", "codec", vcodec)
+        yield _count_family("stash_scenes_by_audio_codec", "Number of scenes by audio codec ('none' = no audio).", "codec", acodec)
+        yield _count_family("stash_scenes_by_duration", "Number of scenes by duration bucket.", "bucket", dur)
+        yield GaugeMetricFamily("stash_scenes_without_phash", "Number of scenes whose file has no phash fingerprint.", value=float(no_phash))
 
     def _collect_scene_engagement_metrics(self, scenes: Iterable[dict[str, Any]]) -> Iterable[GaugeMetricFamily]:
         """Ratings, staleness, ingest rate and misc scene flags."""
@@ -696,14 +700,15 @@ class StashCollector:
             dt = _parse_utc_timestamp(str(sc.get("last_played_at") or ""))
             if dt is not None:
                 last_played = max(last_played, dt.timestamp())
-        yield _count_family("stash_scene_rating_count", "Number of scenes by star rating (1-5) or 'unrated'.", "rating", ratings)
-        yield _count_family("stash_scene_added_month_count", "Number of scenes added to Stash by month (YYYY-MM).", "month", added)
-        yield GaugeMetricFamily("stash_scene_last_played_timestamp_seconds", "Unix time of the most recent scene play (0 if never).", value=last_played)
-        yield GaugeMetricFamily("stash_scenes_unplayed_total", "Number of scenes never played.", value=float(sum(1 for sc in scenes if _safe_int(sc.get("play_count")) <= 0)))
-        yield GaugeMetricFamily("stash_scenes_interactive_total", "Number of interactive (funscript) scenes.", value=float(sum(1 for sc in scenes if sc.get("interactive"))))
-        yield GaugeMetricFamily("stash_scenes_with_captions_total", "Number of scenes with captions.", value=float(sum(1 for sc in scenes if sc.get("captions"))))
-        yield GaugeMetricFamily("stash_scenes_in_gallery_total", "Number of scenes linked to a gallery.", value=float(sum(1 for sc in scenes if sc.get("galleries"))))
-        yield GaugeMetricFamily("stash_scenes_in_group_total", "Number of scenes belonging to a group.", value=float(sum(1 for sc in scenes if sc.get("groups"))))
+        yield _count_family("stash_scenes_by_rating", "Number of scenes by star rating (1-5) or 'unrated'.", "rating", ratings)
+        yield _count_family("stash_scenes_by_added_month", "Number of scenes added to Stash by month (YYYY-MM).", "month", added)
+        if last_played:  # absent until something has been played
+            yield GaugeMetricFamily("stash_scene_last_played_timestamp_seconds", "Unix time of the most recent scene play.", value=last_played)
+        yield GaugeMetricFamily("stash_scenes_unplayed", "Number of scenes never played.", value=float(sum(1 for sc in scenes if _safe_int(sc.get("play_count")) <= 0)))
+        yield GaugeMetricFamily("stash_scenes_interactive", "Number of interactive (funscript) scenes.", value=float(sum(1 for sc in scenes if sc.get("interactive"))))
+        yield GaugeMetricFamily("stash_scenes_with_captions", "Number of scenes with captions.", value=float(sum(1 for sc in scenes if sc.get("captions"))))
+        yield GaugeMetricFamily("stash_scenes_in_gallery", "Number of scenes linked to a gallery.", value=float(sum(1 for sc in scenes if sc.get("galleries"))))
+        yield GaugeMetricFamily("stash_scenes_in_group", "Number of scenes belonging to a group.", value=float(sum(1 for sc in scenes if sc.get("groups"))))
 
     def _collect_performer_engagement_metrics(self, performers: Iterable[dict[str, Any]]) -> Iterable[GaugeMetricFamily]:
         performers = list(performers)
@@ -711,11 +716,11 @@ class StashCollector:
         for p in performers:
             k = _rating_bucket(p.get("rating100"))
             ratings[k] = ratings.get(k, 0) + 1
-        yield GaugeMetricFamily("stash_performers_favorite_total", "Number of favorited performers.", value=float(sum(1 for p in performers if p.get("favorite"))))
-        yield GaugeMetricFamily("stash_performers_without_scenes_total", "Number of performers with no scenes.", value=float(sum(1 for p in performers if _safe_int(p.get("scene_count")) == 0)))
-        yield _count_family("stash_performer_rating_count", "Number of performers by star rating (1-5) or 'unrated'.", "rating", ratings)
-        yield _top_family("stash_performer_scene_count", f"Scene count for the top {_TOP_N} performers.", "performer", ((_normalize_label(p.get("name")), _safe_int(p.get("scene_count"))) for p in performers))
-        yield _top_family("stash_performer_o_count", f"O-count for the top {_TOP_N} performers.", "performer", ((_normalize_label(p.get("name")), _safe_int(p.get("o_counter"))) for p in performers))
+        yield GaugeMetricFamily("stash_performers_favorite", "Number of favorited performers.", value=float(sum(1 for p in performers if p.get("favorite"))))
+        yield GaugeMetricFamily("stash_performers_without_scenes", "Number of performers with no scenes.", value=float(sum(1 for p in performers if _safe_int(p.get("scene_count")) == 0)))
+        yield _count_family("stash_performers_by_rating", "Number of performers by star rating (1-5) or 'unrated'.", "rating", ratings)
+        yield _top_family("stash_performer_scenes", f"Scene count for the top {_TOP_N} performers.", "performer", ((_normalize_label(p.get("name")), _safe_int(p.get("scene_count"))) for p in performers))
+        yield _top_family("stash_performer_o_counter", f"O-count for the top {_TOP_N} performers.", "performer", ((_normalize_label(p.get("name")), _safe_int(p.get("o_counter"))) for p in performers))
 
     def _collect_extras_metrics(self, extras: dict[str, Any]) -> Iterable[GaugeMetricFamily]:
         """Images, galleries, studios, tags, job queue and system/version info."""
@@ -727,36 +732,37 @@ class StashCollector:
         files = [(im.get("visual_files") or [{}])[0] for im in images]
         res = _tally(_resolution_bucket(f.get("width"), f.get("height")) for f in files)
         fmt = _tally(_normalize_label(f.get("format")).lower() for f in files)
-        yield GaugeMetricFamily("stash_images_organized_total", "Number of images marked organized.", value=float(sum(1 for im in images if im.get("organized"))))
-        yield GaugeMetricFamily("stash_images_rated_total", "Number of images with a rating.", value=float(sum(1 for im in images if im.get("rating100") is not None)))
-        yield GaugeMetricFamily("stash_images_tagged_total", "Number of images with at least one tag.", value=float(sum(1 for im in images if im.get("tags"))))
-        yield GaugeMetricFamily("stash_images_with_performers_total", "Number of images with at least one performer.", value=float(sum(1 for im in images if im.get("performers"))))
-        yield GaugeMetricFamily("stash_images_o_count", "Total o-count across images.", value=float(sum(_safe_int(im.get("o_counter")) for im in images)))
-        yield _count_family("stash_image_resolution_count", "Number of images by resolution (short edge).", "resolution", res)
+        yield GaugeMetricFamily("stash_images_organized", "Number of images marked organized.", value=float(sum(1 for im in images if im.get("organized"))))
+        yield GaugeMetricFamily("stash_images_rated", "Number of images with a rating.", value=float(sum(1 for im in images if im.get("rating100") is not None)))
+        yield GaugeMetricFamily("stash_images_tagged", "Number of images with at least one tag.", value=float(sum(1 for im in images if im.get("tags"))))
+        yield GaugeMetricFamily("stash_images_with_performers", "Number of images with at least one performer.", value=float(sum(1 for im in images if im.get("performers"))))
+        yield GaugeMetricFamily("stash_images_o_counter", "Total o-count across images.", value=float(sum(_safe_int(im.get("o_counter")) for im in images)))
+        yield _count_family("stash_images_by_resolution", "Number of images by resolution (short edge).", "resolution", res)
         added = _tally(dt.strftime("%Y-%m") for im in images if (dt := _parse_utc_timestamp(str(im.get("created_at") or ""))))
-        yield _count_family("stash_image_added_month_count", "Number of images added to Stash by month (YYYY-MM).", "month", added)
-        yield _count_family("stash_image_format_count", "Number of images by file format.", "format", fmt)
+        yield _count_family("stash_images_by_added_month", "Number of images added to Stash by month (YYYY-MM).", "month", added)
+        yield _count_family("stash_images_by_format", "Number of images by file format.", "format", fmt)
 
     def _collect_catalog_metrics(self, extras: dict[str, Any]) -> Iterable[GaugeMetricFamily]:
         galleries = (extras.get("findGalleries") or {}).get("galleries") or []
-        yield GaugeMetricFamily("stash_galleries_organized_total", "Number of galleries marked organized.", value=float(sum(1 for g in galleries if g.get("organized"))))
-        yield GaugeMetricFamily("stash_galleries_empty_total", "Number of galleries with no images.", value=float(sum(1 for g in galleries if _safe_int(g.get("image_count")) == 0)))
+        yield GaugeMetricFamily("stash_galleries_organized", "Number of galleries marked organized.", value=float(sum(1 for g in galleries if g.get("organized"))))
+        yield GaugeMetricFamily("stash_galleries_empty", "Number of galleries with no images.", value=float(sum(1 for g in galleries if _safe_int(g.get("image_count")) == 0)))
 
         studios = (extras.get("findStudios") or {}).get("studios") or []
-        yield GaugeMetricFamily("stash_studios_organized_total", "Number of studios marked organized.", value=float(sum(1 for s in studios if s.get("organized"))))
-        yield _top_family("stash_studio_scene_count", f"Scene count for the top {_TOP_N} studios.", "studio", ((_normalize_label(s.get("name")), _safe_int(s.get("scene_count"))) for s in studios))
-        yield _top_family("stash_studio_o_count", f"O-count for the top {_TOP_N} studios.", "studio", ((_normalize_label(s.get("name")), _safe_int(s.get("o_counter"))) for s in studios))
+        yield GaugeMetricFamily("stash_studios_organized", "Number of studios marked organized.", value=float(sum(1 for s in studios if s.get("organized"))))
+        yield _top_family("stash_studio_scenes", f"Scene count for the top {_TOP_N} studios.", "studio", ((_normalize_label(s.get("name")), _safe_int(s.get("scene_count"))) for s in studios))
+        yield _top_family("stash_studio_o_counter", f"O-count for the top {_TOP_N} studios.", "studio", ((_normalize_label(s.get("name")), _safe_int(s.get("o_counter"))) for s in studios))
 
         tags = (extras.get("findTags") or {}).get("tags") or []
         unused = sum(1 for t in tags if not (_safe_int(t.get("scene_count")) or _safe_int(t.get("image_count")) or _safe_int(t.get("performer_count"))))
-        yield GaugeMetricFamily("stash_tags_unused_total", "Number of tags not applied to any scene, image or performer.", value=float(unused))
+        yield GaugeMetricFamily("stash_tags_unused", "Number of tags not applied to any scene, image or performer.", value=float(unused))
 
     def _collect_server_metrics(self, extras: dict[str, Any]) -> Iterable[GaugeMetricFamily]:
         jobs = extras.get("jobQueue") or []
         by_status = {**dict.fromkeys(_JOB_STATUSES, 0), **_tally(_normalize_label(j.get("status")).lower() for j in jobs)}
-        yield _count_family("stash_job_queue_length", "Number of jobs in the Stash queue by status.", "status", by_status)
+        yield _count_family("stash_jobs", "Number of jobs in the Stash queue by status.", "status", by_status)
         running = [float(j.get("progress") or 0.0) for j in jobs if str(j.get("status")).upper() == "RUNNING"]
-        yield GaugeMetricFamily("stash_job_running_progress", "Progress (0-1) of the first running job, -1 if none.", value=running[0] if running else -1.0)
+        if running:  # absent while no job runs
+            yield GaugeMetricFamily("stash_job_running_progress", "Progress (0-1) of the first running job.", value=running[0])
 
         sysstat = extras.get("systemStatus") or {}
         yield GaugeMetricFamily("stash_system_status_ok", "1 if Stash systemStatus is OK.", value=1.0 if sysstat.get("status") == "OK" else 0.0)
@@ -772,7 +778,7 @@ class StashCollector:
     def _collect_exporter_health_metrics(self, success: bool, duration: float) -> Iterable[GaugeMetricFamily]:
         """Collect exporter health and performance metrics."""
         yield GaugeMetricFamily("stash_up", "Whether the last scrape of Stash GraphQL succeeded (1 for success, 0 for failure).", value=1.0 if success else 0.0)
-        yield GaugeMetricFamily("stash_scrape_duration_seconds", "Time spent on the last scrape in seconds.", value=duration)
+        yield GaugeMetricFamily("stash_exporter_scrape_duration_seconds", "Time spent on the last scrape in seconds.", value=duration)
 
 
 __all__ = ["StashCollector"]

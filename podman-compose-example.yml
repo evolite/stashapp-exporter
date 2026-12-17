@@ -15,4 +15,4 @@ services:
       # API key for your Stash instance (replace with your own)
       STASH_API_KEY: "REPLACE_WITH_YOUR_STASH_API_KEY"
     ports:
-      - "9100:9100"
+      - "10000:10000"

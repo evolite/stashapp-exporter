@@ -1,4 +1,4 @@
-FROM python:3.12-slim AS runtime
+FROM python:3.12.16-slim AS runtime
 
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
@@ -24,9 +24,9 @@ RUN useradd --system --create-home --home-dir /nonroot stash_exporter && \
 USER stash_exporter
 
 # Sensible defaults – can be overridden at runtime
-ENV EXPORTER_LISTEN_PORT=9100
+ENV EXPORTER_LISTEN_PORT=10000
 
-EXPOSE 9100
+EXPOSE 10000
 
 # Run the exporter
 CMD ["python", "-m", "src.main"]

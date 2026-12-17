@@ -11,12 +11,12 @@ This repository hosts a Python-based Prometheus exporter for StashApp. The code 
   - `STASH_GRAPHQL_URL` (default `http://stash:9999/graphql`)
   - `STASH_API_KEY` (required)
   - `STASH_TIMEOUT_SECONDS` (default `10`)
-  - `EXPORTER_LISTEN_PORT` (default `9100`)
+  - `EXPORTER_LISTEN_PORT` (default `10000`)
   - `LOG_LEVEL` (default `INFO`)
 
 ### Docker image
 - Build: `docker build -t stashapp-prometheus-exporter .`
-- Run: `docker run --rm -p 9100:9100 -e STASH_GRAPHQL_URL=... -e STASH_API_KEY=... stashapp-prometheus-exporter`
+- Run: `docker run --rm -p 10000:10000 -e STASH_GRAPHQL_URL=... -e STASH_API_KEY=... stashapp-prometheus-exporter`
 
 ### Tests
 - No test runner is configured in this repo yet.
@@ -103,7 +103,7 @@ This repository hosts a Python-based Prometheus exporter for StashApp. The code 
 
 ### Health Metrics
 - Use `stash_up` to signal scrape success/failure.
-- Emit scrape duration gauge (`stash_scrape_duration_seconds`).
+- Emit scrape duration gauge (`stash_exporter_scrape_duration_seconds`).
 
 ### HTTP Interface
 - Expose metrics on `/metrics` in Prometheus text format.

@@ -5,7 +5,7 @@ Environment variables:
     STASH_GRAPHQL_URL  – Stash GraphQL endpoint (default: http://stash:9999/graphql)
     STASH_API_KEY      – Stash API key (optional)
     STASH_TIMEOUT_SECONDS – Read timeout for Stash GraphQL queries (default: 10)
-    EXPORTER_LISTEN_PORT – Port for /metrics HTTP server (default: 9100)
+    EXPORTER_LISTEN_PORT – Port for /metrics HTTP server (default: 10000)
     LOG_LEVEL          – Python log level name (default: INFO)
 """
 
@@ -47,7 +47,7 @@ def load_config() -> Config:
     if timeout_seconds < 1:
         raise ValueError("STASH_TIMEOUT_SECONDS must be at least 1")
 
-    listen_port = _get_env_int("EXPORTER_LISTEN_PORT", 9100)
+    listen_port = _get_env_int("EXPORTER_LISTEN_PORT", 10000)
     if not (1 <= listen_port <= 65535):
         raise ValueError("EXPORTER_LISTEN_PORT must be between 1 and 65535")
 

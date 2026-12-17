@@ -8,7 +8,7 @@ posting a GraphQL query with an API key header and basic error handling.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import requests
@@ -27,6 +27,8 @@ class StashClient:
     base_url: str
     api_key: str | None
     timeout_seconds: int = 10
+    # One session, so scrapes reuse the connection to Stash
+    _session: requests.Session = field(default_factory=requests.Session, init=False, repr=False)
 
     def run_query(
         self,
@@ -49,7 +51,7 @@ class StashClient:
             payload["variables"] = variables
 
         try:
-            response = requests.post(
+            response = self._session.post(
                 self.base_url,
                 json=payload,
                 headers=headers,

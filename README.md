@@ -11,11 +11,11 @@ docker run -d \
   --name stash-exporter \
   -e STASH_GRAPHQL_URL=http://stash:9999/graphql \
   -e STASH_API_KEY=your_api_key \
-  -p 9100:9100 \
+  -p 10000:10000 \
   ghcr.io/evolite/stashapp-prometheus-exporter:latest
 ```
 
-Metrics will be available at `http://localhost:9100/metrics`.
+Metrics will be available at `http://localhost:10000/metrics`.
 
 ### Image tags
 
@@ -45,7 +45,7 @@ Add a scrape job to your `prometheus.yml`:
 scrape_configs:
   - job_name: stash
     static_configs:
-      - targets: ['stash-exporter:9100']
+      - targets: ['stash-exporter:10000']
 ```
 
 See `prometheus-example.yml` for a full example.
@@ -60,7 +60,7 @@ raise `scrape_timeout` as well, and keep it below `scrape_interval`:
     scrape_timeout: 50s
 ```
 
-Check `stash_scrape_duration_seconds` to see how long your scrapes take.
+Check `stash_exporter_scrape_duration_seconds` to see how long your scrapes take.
 
 ## Configuration
 
@@ -69,7 +69,7 @@ Check `stash_scrape_duration_seconds` to see how long your scrapes take.
 | `STASH_GRAPHQL_URL` | `http://stash:9999/graphql` | Stash GraphQL endpoint |
 | `STASH_API_KEY` | — | Stash API key (Settings → Security) |
 | `STASH_TIMEOUT_SECONDS` | `10` | Read timeout for Stash GraphQL queries. Raise it for large libraries, where fetching all scenes can take longer. The image query keeps its own 600 s timeout. If you raise it, raise `scrape_timeout` in Prometheus too (see below) |
-| `EXPORTER_LISTEN_PORT` | `9100` | Port to expose `/metrics` on |
+| `EXPORTER_LISTEN_PORT` | `10000` | Port to expose `/metrics` on |
 | `LOG_LEVEL` | `INFO` | Python log level |
 
 ## Metrics
